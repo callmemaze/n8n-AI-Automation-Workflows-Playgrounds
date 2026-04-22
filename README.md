@@ -68,7 +68,8 @@ This repository is actively being updated with new automation workflows.
 
 ## 👨‍💻 About Me
 
-I build automation systems using n8n, focusing on real-world applications like AI workflows, integrations, and scalable business solutions.
+I design and build automation systems that help businesses save time, reduce operational effort, and scale efficiently.
+Using n8n, APIs, and AI, I create workflows that replace manual processes with reliable, automated solutions.
 
 ---
 
