@@ -1,4 +1,4 @@
-![Social Media Automation Banner](./banner.png)
+![Social Media Automation Banner](.././banner.png)
 
 ![n8n](https://img.shields.io/badge/n8n-Automation-purple)
 ![AI](https://img.shields.io/badge/AI-Powered-blue)
