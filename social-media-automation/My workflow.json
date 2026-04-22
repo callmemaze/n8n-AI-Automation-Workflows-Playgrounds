@@ -1,0 +1,1047 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "77d9f875-e6fc-4d04-a54b-0acec9832d7e",
+      "name": "Daily Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -3344,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize this article in 2-3 sentences using original wording only. Focus on key facts and impact.\n\nTitle: {{ $json.title }}\nContent: {{ $json.content || $json.contentSnippet }}\nURL: {{ $json.link }}",
+        "options": {
+          "systemMessage": "You are a professional content summarizer. Provide concise, factual summaries without adding opinions or external information."
+        }
+      },
+      "id": "a095a4d3-8d28-44a3-9bdc-ebda034dbbc0",
+      "name": "Summarize Article",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2320,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "1a691df3-26c5-4d5c-96e1-a85920a8982a",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -1328,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Based on this article summary, generate platform-specific social media content:\n\nArticle: {{ $('Process Each Article').item.json.title }}\nSummary: {{ $(\"Summarize Article\").item.json.output }}\nSource: {{ $('Process Each Article').item.json.link }}\n\nGenerate:\n1. Instagram carousel text (5 slides, each 50-80 words, engaging and visual)\n2. TikTok script (20 seconds, conversational, hook in first 3 seconds)\n3. LinkedIn post (professional tone, 150-200 words, thought leadership)\n4. Facebook post (professional tone, 150-200 words, thought leadership)\n\nFormat as JSON:\n{\n  \"instagram\": [\"slide1\", \"slide2\", \"slide3\", \"slide4\", \"slide5\"],\n  \"tiktok\": \"script text\",\n  \"linkedin\": \"post text\"\n  \"facebook\": \"post text\"\n}",
+        "options": {
+          "systemMessage": "You are a social media content expert. Create engaging, platform-optimized content that drives engagement. Always return valid JSON."
+        }
+      },
+      "id": "9fd6290f-acb8-4438-9fbe-3842f5620c63",
+      "name": "Generate Platform Content",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1968,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a DALL-E image prompt for this article:\n\nTitle: {{ $json.articleTitle }}\nSummary: {{ $json.summary }}\n\nGenerate a detailed, visual prompt for an eye-catching social media image. Focus on modern tech aesthetics, vibrant colors, and professional quality. Keep it under 400 characters.",
+        "options": {
+          "systemMessage": "You are an expert at creating DALL-E prompts. Generate detailed, visual descriptions that produce high-quality images."
+        }
+      },
+      "id": "c7d367e1-1f47-4899-b6f5-8d713fac5a52",
+      "name": "Generate Image Prompt",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1392,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "={{ $(\"Generate Image Prompt\").item.json.output }}",
+        "options": {
+          "dalleQuality": "hd",
+          "size": "1024x1024",
+          "returnImageUrls": false,
+          "binaryPropertyOutput": "image"
+        }
+      },
+      "id": "4bcc2199-d316-4c0a-81bd-07d983fe1add",
+      "name": "Generate AI Image",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        -1040,
+        272
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GvMflLqWxpW3tbLM",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "c2f69c11-41f0-460a-abd6-39fe4613ffa8",
+      "name": "Merge Platform Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        528,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c6ddf223-4654-44fa-acf7-4b2c94407ebe",
+      "name": "Process Each Article",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -2544,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "postText",
+              "type": "string",
+              "value": "={{ $('Parse Content JSON').item.json.platformContent.linkedin }}\n\nRead more: {{ $('Parse Content JSON').item.json.articleUrl }}\n\nSource: {{ $('Parse Content JSON').item.json.articleTitle }}"
+            },
+            {
+              "id": "2",
+              "name": "articleTitle",
+              "type": "string",
+              "value": "={{ $('Parse Content JSON').item.json.articleTitle }}"
+            },
+            {
+              "id": "3",
+              "name": "personId",
+              "type": "string",
+              "value": "JqAmWWlPWS"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ab7cfdf7-8734-4f44-a84c-66c2ad25a902",
+      "name": "Prepare LinkedIn Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "timestamp",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "id": "2",
+              "name": "article",
+              "type": "string",
+              "value": "={{ $json.articleTitle }}"
+            },
+            {
+              "id": "3",
+              "name": "platforms",
+              "type": "array",
+              "value": "={{ [\"Instagram\", \"LinkedIn\", \"Buffer/TikTok\"] }}"
+            },
+            {
+              "id": "4",
+              "name": "status",
+              "type": "string",
+              "value": "Posted successfully"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "495ab5ed-7b05-4cf2-8817-cbed9853c5f0",
+      "name": "Log Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        752,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v23.0",
+        "node": "me",
+        "edge": "feed",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "message",
+                "value": "={{ $json.facebook_post }}"
+              },
+              {
+                "name": "url",
+                "value": "={{ $('Upload a File').item.json.url }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "6f21bb70-8cb6-48dd-9db9-47e00b84a8c4",
+      "name": "Post to Facebook",
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        304,
+        480
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "2oaRhqgmiS7XkVZj",
+          "name": "Facebook Graph account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "facebook_post",
+              "type": "string",
+              "value": "={{ $(\"Parse Content JSON\").item.json.platformContent.facebook }}\n\nRead more: {{ $(\"Parse Content JSON\").item.json.articleUrl }}\n\nSource: {{ $(\"Parse Content JSON\").item.json.articleTitle }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "556ebc22-faf8-41ed-9947-b7fbb750083a",
+      "name": "Prepare Facebook Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract JSON array from AI agent response\nconst response = $input.first().json;\nconst content = response.output;\n\n// Parse JSON array\nlet articles = [];\ntry {\n  // Try to extract JSON from markdown code blocks if present\n  const jsonMatch = content.match(/```json\\s*([\\s\\S]*?)\\s*```/) || content.match(/\\[[\\s\\S]*\\]/);\n  const jsonStr = jsonMatch ? (jsonMatch[1] || jsonMatch[0]) : content;\n  articles = JSON.parse(jsonStr);\n} catch (e) {\n  console.error(\"Failed to parse JSON:\", e);\n  return [];\n}\n\n// Return articles as separate items\nreturn articles.map(article => ({ json: article }));"
+      },
+      "id": "55bdcac8-08bd-4887-a75a-fdd2f36323d9",
+      "name": "Parse AI News JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2768,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "d09f45f3-7b77-4e34-a9b6-1f0200093b4f",
+      "name": "OpenAI News Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -3056,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Find the 5 most interesting, viral, and impactful AI technology news stories from the past 24 hours. Focus on:\n- Major product launches or updates\n- Breakthrough research or innovations\n- Industry-shaking announcements\n- Viral AI applications or trends\n- Significant funding or acquisitions\n\nPrioritize stories from reputable tech sources like TechCrunch, The Verge, Wired, Ars Technica, VentureBeat, MIT Technology Review.\n\nReturn ONLY a JSON array with exactly 5 stories in this format:\n[\n  {\n    \"title\": \"Story title\",\n    \"link\": \"https://source-url.com\",\n    \"content\": \"Brief summary of the story (2-3 sentences)\",\n    \"source\": \"Source name\",\n    \"pubDate\": \"2024-01-15\"\n  }\n]",
+        "options": {
+          "systemMessage": "You are a tech news researcher. Search for the latest AI news and return ONLY valid JSON in the exact format requested. Do not add any explanatory text outside the JSON array."
+        }
+      },
+      "id": "9c69c82a-6cbb-493b-8355-471087b17545",
+      "name": "Fetch AI News1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -3120,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Extract and parse the platform content JSON from AI response\nconst response = $input.item.json;\nconst aiOutput = response.output || \"\";\n\n// Try to extract JSON from the AI output\nlet platformContent = {};\ntry {\n  // Try to extract JSON from markdown code blocks if present\n  const jsonMatch = aiOutput.match(/```json\\s*([\\s\\S]*?)\\s*```/) || aiOutput.match(/{[\\s\\S]*}/);\n  const jsonStr = jsonMatch ? (jsonMatch[1] || jsonMatch[0]) : aiOutput;\n  platformContent = JSON.parse(jsonStr);\n} catch (e) {\n  console.error(\"Failed to parse platform content JSON:\", e);\n  // Return default structure if parsing fails\n  platformContent = {\n    instagram: [\"\", \"\", \"\", \"\", \"\"],\n    tiktok: \"\",\n    linkedin: \"\",\n    facebook: \"\"\n  };\n}\n\n// Get article data from previous nodes\nconst articleData = $(\"Process Each Article\").item.json;\nconst summary = $(\"Summarize Article\").item.json.output || \"\";\n\n// Return combined data\nreturn {\n  platformContent: platformContent,\n  articleTitle: articleData.title || \"\",\n  articleUrl: articleData.link || \"\",\n  summary: summary\n};"
+      },
+      "id": "4c5fe086-4daa-4aa7-a897-8faf1d357027",
+      "name": "Parse Content JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1616,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"author\": \"urn:li:person:\" + $json.personId, \"lifecycleState\": \"PUBLISHED\", \"specificContent\": { \"com.linkedin.ugc.ShareContent\": { \"shareCommentary\": { \"text\": $json.postText }, \"shareMediaCategory\": \"IMAGE\", \"media\": [{ \"status\": \"READY\", \"description\": { \"text\": $json.articleTitle }, \"media\": $(\"Upload a File\").item.json.url, \"title\": { \"text\": $json.articleTitle } }] } }, \"visibility\": { \"com.linkedin.ugc.MemberNetworkVisibility\": \"PUBLIC\" } } }",
+        "options": {}
+      },
+      "id": "187b6e25-cdcd-41d9-a01b-699be3be94f7",
+      "name": "Post to LinkedIn (HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        304,
+        192
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "9vaCzvmJVMbGweDl",
+          "name": "LinkedIn account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "instagram_caption",
+              "type": "string",
+              "value": "={{ $(\"Parse Content JSON\").item.json.platformContent.instagram[0] }}\n\nRead more: {{ $(\"Parse Content JSON\").item.json.articleUrl }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fccb35b1-f812-45f9-be19-fa58aed9cbdb",
+      "name": "Prepare Instagram Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -144,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v23.0",
+        "edge": "media_publish",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "creation_id",
+                "value": "={{ $(\"Instagram Container\").item.json.id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        304,
+        672
+      ],
+      "id": "a51320f2-e5b0-41b8-b2f8-3a4911375d35",
+      "name": "Post to Instagram",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "2oaRhqgmiS7XkVZj",
+          "name": "Facebook Graph account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "image"
+      },
+      "type": "n8n-nodes-uploadtourl.uploadToUrl",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        272
+      ],
+      "id": "dbfe73b7-4fc5-4705-a450-6c1a361dd39c",
+      "name": "Upload a File",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v23.0",
+        "edge": "media",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "image_url",
+                "value": "={{ $('Upload a File').item.json.url }}"
+              },
+              {
+                "name": "caption",
+                "value": "={{ $json.instagram_caption }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        80,
+        672
+      ],
+      "id": "815bdf5d-1298-451f-bfaa-6872b963ead4",
+      "name": "Instagram Container",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "2oaRhqgmiS7XkVZj",
+          "name": "Facebook Graph account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "script",
+              "type": "string",
+              "value": "={{ $(\"Parse Content JSON\").item.json.platformContent.tiktok }}"
+            },
+            {
+              "id": "2",
+              "name": "caption",
+              "type": "string",
+              "value": "={{ $(\"Parse Content JSON\").item.json.platformContent.tiktok }}\n\nSource: {{ $(\"Parse Content JSON\").item.json.articleUrl }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "8bcf7608-3ea1-45f3-af5a-ec21cc66ee39",
+      "name": "Prepare TikTok Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -144,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "phoneNumberId": "<__PLACEHOLDER_VALUE__Your WhatsApp Business Phone Number ID__>",
+        "recipientPhoneNumber": "<__PLACEHOLDER_VALUE__Recipient phone number with country code (e.g., +1234567890)__>",
+        "message": "=Ready to post AI news to social media:\n\nArticle: {{ $(\"Parse Content JSON\").item.json.articleTitle }}\n\nPlatforms: Instagram, LinkedIn, Facebook\n\nApprove to proceed with posting?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✓ Post Now",
+            "disapproveLabel": "✗ Skip"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 30,
+              "resumeUnit": "minutes"
+            }
+          },
+          "appendAttribution": true
+        }
+      },
+      "id": "39e4314d-ae5f-486a-8c80-affea21f223e",
+      "name": "WhatsApp Approval",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -592,
+        272
+      ],
+      "webhookId": "053b0156-0b81-4de2-b40c-2f561c4a0a66"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1",
+              "leftValue": "={{ $json.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "01078923-e591-45c2-9f33-6559bd14caad",
+      "name": "Check Approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -368,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        720
+      ],
+      "id": "4b92982c-edaf-491e-91a9-f5f322e6f077",
+      "name": "Send message",
+      "webhookId": "fbd749a1-a894-4d58-a412-fcdee94b6acd"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appVP7AEMf3Nhjtf6",
+          "mode": "list",
+          "cachedResultName": "Automation",
+          "cachedResultUrl": "https://airtable.com/appVP7AEMf3Nhjtf6"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblgTEVhUtjPQEcDB",
+          "mode": "list",
+          "cachedResultName": "Table 1",
+          "cachedResultUrl": "https://airtable.com/appVP7AEMf3Nhjtf6/tblgTEVhUtjPQEcDB"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Assignee",
+              "displayName": "Assignee",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Todo",
+                  "value": "Todo"
+                },
+                {
+                  "name": "In progress",
+                  "value": "In progress"
+                },
+                {
+                  "name": "Done",
+                  "value": "Done"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Attachments",
+              "displayName": "Attachments",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Attachment Summary",
+              "displayName": "Attachment Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        720
+      ],
+      "id": "9745b842-a144-42df-bcaa-1500086f3a52",
+      "name": "Update record"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch AI News1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Article": {
+      "main": [
+        [
+          {
+            "node": "Generate Platform Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize Article",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Generate Platform Content",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Generate Image Prompt",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Platform Content": {
+      "main": [
+        [
+          {
+            "node": "Parse Content JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Image": {
+      "main": [
+        [
+          {
+            "node": "Upload a File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Platform Results": {
+      "main": [
+        [
+          {
+            "node": "Log Results",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Each Article": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Summarize Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare LinkedIn Data": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn (HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Results": {
+      "main": [
+        [
+          {
+            "node": "Process Each Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Facebook": {
+      "main": [
+        [
+          {
+            "node": "Merge Platform Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Prepare Facebook Data": {
+      "main": [
+        [
+          {
+            "node": "Post to Facebook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI News JSON": {
+      "main": [
+        [
+          {
+            "node": "Process Each Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI News Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Fetch AI News1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch AI News1": {
+      "main": [
+        [
+          {
+            "node": "Parse AI News JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Content JSON": {
+      "main": [
+        [
+          {
+            "node": "Generate Image Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn (HTTP)": {
+      "main": [
+        [
+          {
+            "node": "Merge Platform Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Instagram Data": {
+      "main": [
+        [
+          {
+            "node": "Instagram Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Instagram": {
+      "main": [
+        [
+          {
+            "node": "Merge Platform Results",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Upload a File": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Container": {
+      "main": [
+        [
+          {
+            "node": "Post to Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Approval": {
+      "main": [
+        [
+          {
+            "node": "Check Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Approval": {
+      "main": [
+        [
+          {
+            "node": "Prepare LinkedIn Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare TikTok Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Facebook Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Instagram Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Platform Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9abf0da3-a79a-4f2a-a86d-0dd1a3837f3a",
+  "meta": {
+    "instanceId": "e0e8c3106fe588e848454c043c4083d0a8e8e111b1a1d140e7ede5688af684d1"
+  },
+  "id": "0h0QojZMjtAeIGkt",
+  "tags": []
+}
